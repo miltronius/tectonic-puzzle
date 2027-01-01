@@ -1,0 +1,26 @@
+name: PR title
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  conventional:
+    name: Conventional Commits title
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      # The squash-merged title is what release-please reads, and it skips
+      # anything it cannot parse without reporting it.
+      - name: Check title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|perf|refactor|docs|test|build|ci|chore|style|revert)(\([A-Za-z0-9-]+\))?!?: .+'
+          if [[ ! "$TITLE" =~ $pattern ]]; then
+            echo "::error::PR title \"$TITLE\" is not a Conventional Commit. Expected: <type>(TEC-<issue>): <subject>, e.g. feat(TEC-4): add daily puzzle. Types: feat fix perf refactor docs test build ci chore style revert. Scope is optional."
+            exit 1
+          fi
