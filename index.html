@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Tectonic</title>
+<meta name="claude:search" content="Ein Zahlenrätsel-Spiel auf Deutsch: Die Seite erzeugt beliebig viele Tectonic-Rätsel (auch Suguru genannt, verwandt mit Sudoku) in drei Schwierigkeiten und vier Formaten. Man löst sie direkt auf der Seite mit Notizen, Rückgängig, Prüfen und begründeten Tipps. Sieht aus wie ein Zeitungsrätsel mit Kugelschreiber-Ziffern auf Zeitungspapier.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tectonic-Rätsel erzeugen und gleich im Browser lösen, auch offline.">
+<meta name="theme-color" content="#e6e6e3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1d1f" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="sheet">
+  <header>
+    <h1>TECTONIC</h1>
+    <form id="new">
+      <fieldset id="levels"><legend>Stufe</legend></fieldset>
+      <fieldset id="sizes"><legend>Format</legend></fieldset>
+      <button class="primary" id="create">Neues Rätsel</button>
+    </form>
+  </header>
+
+  <section class="play" aria-label="Rätsel">
+    <div class="side-board">
+      <p class="caption"><span id="what">Rätsel wird erstellt …</span><span id="time"></span></p>
+      <div id="board" role="grid" aria-label="Spielfeld"></div>
+    </div>
+    <div class="side-tools">
+      <div id="message" role="status"></div>
+      <div id="pad" role="group" aria-label="Zahlen"></div>
+      <div id="tools">
+        <button id="notes" aria-pressed="false">Notizen</button>
+        <button id="erase">Löschen</button>
+        <button id="undo">Zurück</button>
+        <button id="redo">Vor</button>
+        <button id="check">Prüfen</button>
+        <button id="hint">Tipp</button>
+      </div>
+      <label class="option"><input type="checkbox" id="live"> Fehler sofort rot markieren</label>
+      <p class="links"><button class="text" id="restart">Neu beginnen</button><button class="text" id="previous" hidden>Voriges Rätsel zurückholen</button></p>
+    </div>
+  </section>
+
+  <section class="below">
+    <div>
+      <h2>So geht’s</h2>
+      <p>Fülle jede dick umrandete Zone mit den Zahlen von 1 bis zur Anzahl ihrer Felder. Eine Zone mit fünf Feldern enthält also 1, 2, 3, 4 und 5, ein einzelnes Feld immer die 1.</p>
+      <p>Gleiche Zahlen dürfen sich nie berühren, weder waagrecht noch senkrecht noch diagonal. In einer Zeile oder Spalte darf eine Zahl mehrmals stehen.</p>
+      <p class="keys">Tastatur: Pfeiltasten bewegen, 1 bis 5 schreibt, N schaltet Notizen um, H gibt einen Tipp, Strg+Z nimmt zurück.</p>
+    </div>
+    <div>
+      <h2>Auflösung</h2>
+      <button id="reveal" aria-expanded="false" aria-controls="solution">Auflösung zeigen</button>
+      <div id="solution" hidden></div>
+    </div>
+  </section>
+  <svg class="tear" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H1200V22L1162 17 1129 25 1087 19 1046 29 1011 24 968 33 921 26 880 31 838 22 797 27 741 18 702 26 655 21 617 31 566 27 528 36 481 28 437 33 398 23 352 29 309 20 262 27 223 18 171 24 128 15 84 22 41 13 0 19Z"/></svg>
+</main>
+<footer><p id="stats"></p></footer>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
