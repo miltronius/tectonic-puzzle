@@ -109,7 +109,7 @@ button:disabled { opacity: .35; cursor: default }
 h2 { margin: 0 0 8px; font-size: 21px; line-height: 1.2; font-weight: 750 }
 .below p { margin: 0 0 10px; max-width: 62ch }
 .below .keys { color: var(--soft) }
-.mini { --w: calc(var(--cols) * 30px); max-width: 100%; margin-top: 14px; transform: rotate(180deg) }
+.mini { --w: calc(var(--cols) * 30px); max-width: 100%; margin-top: 14px }
 .mini .cell { font-weight: 600 }
 .mini .zone { stroke-width: 2 }
 
