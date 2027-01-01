@@ -395,6 +395,11 @@
     if (state.game && !linked) open(state.game);
     else create(linked ? id : T.makeId(state.level, ...state.size.split('x')));
   }
+  // Offline-Betrieb. Lokal (http) bewusst aus, damit Änderungen sofort sichtbar sind.
+  if (location.protocol === 'https:') try {
+    navigator.serviceWorker?.register('sw.js').catch(() => { /* läuft auch ohne */ });
+  } catch { /* eingebettet nicht erlaubt */ }
+
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => state);
   if (hot?.ready) hot.ready(start); else start(hot?.data);
