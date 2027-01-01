@@ -36,6 +36,10 @@ Einmalig nötig: Settings → Pages → Source: «GitHub Actions».
 
 Der Service Worker (`sw.js`) legt alle Dateien für den Offline-Betrieb ab. Neue Dateien gehören in seine Liste `FILES` und in `build.sh`. Besucher sehen eine neue Version beim übernächsten Laden der Seite, weil sie im Hintergrund geholt wird.
 
+## Mitarbeiten und Releases
+
+Issue, Branch, Pull Request mit Titel wie `feat(TEC-4): add daily puzzle`, dann Squash-Merge. Daraus erstellt release-please Version, [Changelog](CHANGELOG.md) und GitHub-Release. Die Regeln stehen in [CLAUDE.md](CLAUDE.md).
+
 ## Aufbau
 
 - `engine.js`: Erzeugen, Lösen, Bewerten, Tipps (ohne DOM, läuft auch in Node)
