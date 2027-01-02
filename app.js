@@ -128,12 +128,36 @@
 
   const drawTime = () => { $('time').textContent = clock(state.game.seconds); };
 
+  const statKey = p => `${p.level}-${p.cols}x${p.rows}`;
+  const best = key => state.stats[key]?.best ?? null;
+
+  // Rekorde je Stufe (Zeile) und Format (Spalte). Formate aus Links kommen dazu, sobald es dort einen Rekord gibt.
   function drawStats() {
-    const { level, cols, rows } = state.game.puzzle, s = state.stats[`${level}-${cols}x${rows}`];
+    const p = state.game.puzzle, record = best(statKey(p));
+    $('record').textContent = record == null ? '' : `Rekord ${clock(record)}`;
+
+    const sizes = SIZES.map(([c, r]) => `${c}x${r}`);
+    for (const key of Object.keys(state.stats)) {
+      const size = key.split('-')[1];
+      if (best(key) != null && !sizes.includes(size)) sizes.push(size);
+    }
+    const head = (text, scope) => { const th = el('th', { textContent: text }); th.scope = scope; return th; };
+    $('records').replaceChildren(
+      el('thead', {}, el('tr', {}, head('Stufe', 'col'), ...sizes.map(s => head(s.replace('x', '×'), 'col')))),
+      el('tbody', {}, ...T.LEVELS.map(level => el('tr', {}, head(level, 'row'), ...sizes.map(size => {
+        const time = best(`${level}-${size}`);
+        return el('td', { className: `${level}-${size}` === statKey(p) ? 'now' : '', textContent: time == null ? '–' : clock(time) });
+      })))));
+
     const all = Object.values(state.stats).reduce((n, x) => n + x.solved, 0);
-    $('stats').textContent = !all ? 'Noch kein Rätsel gelöst.'
-      : `${all} Rätsel gelöst.` + (s ? ` ${level}, ${sizeName(state.game.puzzle)}: ${s.solved} gelöst`
-        + (s.best != null ? `, Bestzeit ohne Hilfe ${clock(s.best)}.` : '.') : '');
+    $('stats').textContent = (!all ? 'Noch kein Rätsel gelöst.' : `${all} Rätsel gelöst.`) + ' Rekorde zählen nur ohne Hilfe.';
+  }
+
+  function recordNote(g) {
+    const record = best(statKey(g.puzzle));
+    if (g.record) return el('p', {}, el('span', { className: 'new-record', textContent: 'Neuer Rekord!' }),
+      g.record.before == null ? '' : ` Bisher ${clock(g.record.before)}.`);
+    return record == null ? '' : el('p', { textContent: `Rekord: ${clock(record)}` });
   }
 
   // ---------- Meldungen ----------
@@ -155,7 +179,7 @@
     const box = $('message'), g = state.game;
     if (g.done) {
       box.replaceChildren(
-        el('p', { className: 'big', textContent: `Gelöst in ${clock(g.seconds)}` }),
+        el('p', { className: 'big', textContent: `Gelöst in ${clock(g.seconds)}` }), recordNote(g),
         el('p', { textContent: g.replay ? 'Dieses Rätsel war schon gezählt.' : g.helped ? 'Mit Hilfe gelöst, zählt nicht für die Bestzeit.' : 'Ganz ohne Hilfe.' }));
     } else if (hint) {
       const parts = [el('p', {}, el('b', { textContent: place(hint.cell) + ': ' }), reason(hint))];
@@ -195,10 +219,12 @@
   }
 
   function countSolved(g) {
-    const key = `${g.puzzle.level}-${g.puzzle.cols}x${g.puzzle.rows}`;
-    const s = state.stats[key] ||= { solved: 0, best: null };
+    const s = state.stats[statKey(g.puzzle)] ||= { solved: 0, best: null };
     s.solved++;
-    if (!g.helped) s.best = s.best == null ? g.seconds : Math.min(s.best, g.seconds);
+    if (!g.helped && (s.best == null || g.seconds < s.best)) {
+      g.record = { before: s.best }; // am Rätsel gemerkt, damit die Meldung das Neuladen übersteht
+      s.best = g.seconds;
+    }
   }
 
   function write(v, asNote = noting) {

@@ -19,6 +19,7 @@ Alternativ `npm start` und dann <http://localhost:8080>.
 - Jedes Rätsel hat genau eine Lösung und ist ohne Raten lösbar
 - Notizen, Zurück/Vor, Fehler markieren, Prüfen, Tipps mit Begründung, Auflösung
 - Spielstand und Bestzeiten bleiben im Browser gespeichert
+- Rekordzeiten je Stufe und Format, gezählt wird nur ohne Hilfe
 - Die Adresse enthält die Rätselkennung, z. B. `#mittel-5x7-abc`: gleiche Kennung, gleiches Rätsel
 
 ## Stufen
