@@ -51,6 +51,21 @@ for (const level of T.LEVELS) for (const [cols, rows] of sizes) test(`Erzeugen $
   }
 });
 
+test('Der Tippbereich verrät das Feld nicht', () => {
+  for (const level of T.LEVELS) for (let k = 0; k < 5; k++) {
+    const p = T.generate(`${level}-5x7-area${k}`);
+    const board = T.makeBoard(p.cols, p.rows, p.zoneOf);
+    const values = p.givens.slice();
+    while (values.includes(0)) {
+      const { cell, value } = T.hint(board, values), area = T.hintArea(board, values, cell);
+      assert.ok(area.includes(cell));
+      const left = values.filter(v => !v).length;
+      assert.ok(area.filter(i => !values[i]).length >= Math.min(2, left));
+      values[cell] = value;
+    }
+  }
+});
+
 test('Gleiche Kennung, gleiches Rätsel', () => {
   assert.deepEqual(T.generate('mittel-5x7-abc'), T.generate('mittel-5x7-abc'));
 });

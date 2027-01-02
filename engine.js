@@ -357,6 +357,21 @@
     }
   }
 
+  // Ganze Zonen rund um ein Feld, so gross, dass noch mindestens zwei Felder leer sind.
+  // Sonst würde schon der Bereich verraten, um welches Feld es geht.
+  function hintArea(board, values, cell) {
+    const empty = zone => board.zones[zone].filter(i => !values[i]).length;
+    const total = values.filter(v => !v).length;
+    const area = new Set([board.zoneOf[cell]]);
+    let open = empty(board.zoneOf[cell]);
+    while (open < Math.min(2, total)) {
+      const next = [...area].flatMap(z => board.zones[z])
+        .flatMap(i => around(i, board.cols, board.rows, false)).map(i => board.zoneOf[i]).filter(z => !area.has(z));
+      for (const z of new Set(next)) { area.add(z); open += empty(z); }
+    }
+    return [...area].flatMap(z => board.zones[z]);
+  }
+
   // Farbe je Zone, so dass angrenzende Zonen verschieden sind (möglichst wenige Farben)
   function zoneColors(board) {
     const links = board.zones.map((zone, z) => [...new Set(zone.flatMap(i =>
@@ -379,6 +394,6 @@
   }
 
   globalThis.Tectonic = {
-    LEVELS, makeBoard, grade, search, generate, generateAsync, makeId, parseId, conflicts, hint, zoneColors,
+    LEVELS, makeBoard, grade, search, generate, generateAsync, makeId, parseId, conflicts, hint, hintArea, zoneColors,
   };
 }

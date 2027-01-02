@@ -89,19 +89,21 @@
     if (!g) return;
     const clash = new Set(state.live ? T.conflicts(board, g.values) : []);
     const zone = board.zoneOf[selected], value = g.values[selected];
-    const because = new Set(hint ? [...(hint.zone || []), ...hint.steps.flatMap(s => s.cells)] : []);
+    const because = new Set(!hint ? [] : hint.stage === 1 ? hint.area : [...(hint.zone || []), ...hint.steps.flatMap(s => s.cells)]);
+    const target = hint?.stage > 1 ? hint.cell : -1;
 
     cells().forEach((cell, i) => {
       const v = g.values[i], bad = clash.has(i) || wrong.has(i);
       const is = (name, on) => on ? ' ' + name : '';
       cell.className = 'cell' + is('given', fixed[i]) + is('wrong', bad) + is('on', i === selected && !g.done)
         + is('zone-on', !hint && !g.done && board.zoneOf[i] === zone) + is('same', !hint && !g.done && v && v === value)
-        + is('because', because.has(i)) + is('target', hint?.cell === i);
+        + is('because', because.has(i)) + is('target', i === target);
       cell.tabIndex = i === selected ? 0 : -1;
       cell.setAttribute('aria-selected', i === selected);
       const noted = [1, 2, 3, 4, 5].filter(n => g.notes[i] & 1 << n);
       cell.setAttribute('aria-label', `Zeile ${Math.floor(i / board.cols) + 1}, Spalte ${i % board.cols + 1}, `
-        + (v ? `${fixed[i] ? 'Vorgabe ' : ''}${v}${bad ? ', Fehler' : ''}` : noted.length ? `Notizen ${noted.join(' ')}` : 'leer'));
+        + (v ? `${fixed[i] ? 'Vorgabe ' : ''}${v}${bad ? ', Fehler' : ''}` : noted.length ? `Notizen ${noted.join(' ')}` : 'leer')
+        + (i === target ? ', gesuchtes Feld' : because.has(i) ? ', im markierten Bereich' : ''));
       if (v) cell.replaceChildren(el('span', { className: fixed[i] ? '' : 'pen', textContent: v }));
       else if (noted.length) cell.replaceChildren(el('span', { className: 'small' },
         ...[1, 2, 3, 4, 5].map(n => el('i', { textContent: n, className: noted.includes(n) ? 'yes' : '' }))));
@@ -138,11 +140,21 @@
 
   // ---------- Meldungen ----------
 
-  function explain(step) {
+  // secret: die gesuchte Zahl, solange sie noch nicht verraten werden soll
+  function explain(step, secret) {
     const where = [...new Set(step.elims.map(e => e[0]))].map(place);
+    if (secret && step.type === 'pointing' && step.value === secret) return `Eine bestimmte Zahl dieser Zone liegt in ${join(step.cells.map(place), 'oder')}. Darum fällt sie in ${join(where, 'und')} weg.`;
+    if (secret && step.type === 'pair' && step.values.includes(secret)) return `${join(step.cells.map(place), 'und')} enthalten zusammen zwei bestimmte Zahlen. Darum fallen diese in ${join(where, 'und')} weg.`;
+    if (secret && step.type === 'trial' && step.value === secret) return `In ${where[0]} fällt eine bestimmte Zahl weg: Mit ihr ginge das Rätsel nicht auf.`;
     if (step.type === 'pointing') return `Die ${step.value} dieser Zone liegt in ${join(step.cells.map(place), 'oder')}. Darum fällt sie in ${join(where, 'und')} weg.`;
     if (step.type === 'pair') return `${join(step.cells.map(place), 'und')} enthalten zusammen ${join(step.values, 'und')}. Darum fallen diese Zahlen in ${join(where, 'und')} weg.`;
     return `Stünde in ${where[0]} eine ${step.value}, ginge das Rätsel nicht auf. Also fällt sie dort weg.`;
+  }
+
+  function nudge(h) {
+    if (h.zone?.length === 1) return 'Dieses Feld ist allein in seiner Zone.';
+    if (h.type === 'hidden') return 'Eine Zahl, die der Zone noch fehlt, hat nur in diesem Feld Platz.';
+    return 'Hier bleibt nur eine Zahl übrig. Welche stehen schon in der Zone und in den Nachbarfeldern?';
   }
 
   function reason(h) {
@@ -151,17 +163,21 @@
     return `Hier passt nur noch die ${h.value}. Alle anderen Zahlen fallen weg.`;
   }
 
+  const more = () => el('p', { className: 'more', textContent: 'Nochmals «Tipp» verrät mehr.' });
+
   function drawMessage() {
     const box = $('message'), g = state.game;
     if (g.done) {
       box.replaceChildren(
         el('p', { className: 'big', textContent: `Gelöst in ${clock(g.seconds)}` }),
         el('p', { textContent: g.replay ? 'Dieses Rätsel war schon gezählt.' : g.helped ? 'Mit Hilfe gelöst, zählt nicht für die Bestzeit.' : 'Ganz ohne Hilfe.' }));
+    } else if (hint?.stage === 1) {
+      box.replaceChildren(el('p', { textContent: 'Im markierten Bereich geht es weiter.' }), more());
     } else if (hint) {
-      const parts = [el('p', {}, el('b', { textContent: place(hint.cell) + ': ' }), reason(hint))];
-      if (hint.steps.length) parts.unshift(el('ol', {}, ...hint.steps.map(s => el('li', { textContent: explain(s) }))));
-      const h = hint;
-      parts.push(el('button', { type: 'button', textContent: `${h.value} eintragen`, onclick: () => {
+      const h = hint, last = h.stage === 3;
+      const parts = [el('p', {}, el('b', { textContent: place(h.cell) + ': ' }), last ? reason(h) : nudge(h))];
+      if (h.steps.length) parts.unshift(el('ol', {}, ...h.steps.map(s => el('li', { textContent: explain(s, last ? 0 : h.value) }))));
+      parts.push(!last ? more() : el('button', { type: 'button', textContent: `${h.value} eintragen`, onclick: () => {
         selected = h.cell;
         write(h.value, false);
         focusCell();
@@ -244,12 +260,22 @@
     draw();
   }
 
+  // Jeder Druck verrät mehr: 1 der Bereich, 2 das Feld und die Überlegung, 3 die Zahl.
   function giveHint() {
-    if (state.game.done) return;
+    const g = state.game;
+    if (g.done) return;
     if (mistakes().length) return check();
-    state.game.helped = true;
-    hint = T.hint(board, state.game.values);
-    if (hint) selected = hint.cell;
+    if (hint) hint.stage = Math.min(3, hint.stage + 1);
+    else {
+      hint = T.hint(board, g.values);
+      if (!hint) return;
+      hint.stage = 1;
+      hint.area = T.hintArea(board, g.values, hint.cell);
+    }
+    if (hint.stage > 1) {
+      g.helped = true; // der Bereich allein zählt noch nicht als Hilfe
+      selected = hint.cell;
+    }
     save();
     draw();
   }

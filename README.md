@@ -17,7 +17,8 @@ Alternativ `npm start` und dann <http://localhost:8080>.
 
 - Stufen leicht, mittel, schwer in den Formaten 4×5, 5×7, 6×8 und 8×10
 - Jedes Rätsel hat genau eine Lösung und ist ohne Raten lösbar
-- Notizen, Zurück/Vor, Fehler markieren, Prüfen, Tipps mit Begründung, Auflösung
+- Notizen, Zurück/Vor, Fehler markieren, Prüfen, Auflösung
+- Tipps in drei Schritten: zuerst der Bereich, dann das Feld mit der Überlegung, dann die Zahl. Der erste Schritt zählt nicht als Hilfe
 - Spielstand und Bestzeiten bleiben im Browser gespeichert
 - Die Adresse enthält die Rätselkennung, z. B. `#mittel-5x7-abc`: gleiche Kennung, gleiches Rätsel
 
