@@ -36,7 +36,7 @@ The scope is optional when there is no issue: `chore: update workflow actions`.
 
 ## Releases
 
-Never change the version in `package.json` or push a tag by hand.
+Never change the version in `package.json` or `index.html` or push a tag by hand.
 release-please keeps a release pull request open on `main` with the next
 version and the changelog. Merging it tags the commit and creates the GitHub
 release. To reword the changelog, edit it in that pull request and merge right

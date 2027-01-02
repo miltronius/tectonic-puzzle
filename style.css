@@ -147,6 +147,7 @@ footer { max-width: 1040px; margin: 0 auto; padding: 52px 16px 28px; color: var(
 footer p { margin: 12px 0 0 }
 footer button { margin-top: 16px }
 footer button, #update button { border-color: currentColor }
+#version { margin-top: 20px; font-size: 14px; font-weight: 400 }
 /* Liegt über dem Titel, damit beim Spielen nichts verrutscht */
 #update:not(:empty) {
   position: fixed; inset: 0 0 auto; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 16px;
