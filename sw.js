@@ -1,6 +1,8 @@
 // Legt die ganze App beim ersten Besuch ab, danach läuft sie ohne Netz.
 // build.sh ersetzt VERSION bei jeder Veröffentlichung. So holt der Browser im
-// Hintergrund alle Dateien neu, und der nächste Start zeigt die neue Version.
+// Hintergrund alle Dateien neu, und die Seite bietet an, neu zu laden.
+// Ohne build.sh bleibt es bei 'dev': Dann kommt alles zuerst aus dem Netz, weil
+// sonst niemand je eine neue Version sähe.
 const VERSION = 'dev';
 const PREFIX = 'tectonic-';
 const CACHE = PREFIX + VERSION;
@@ -28,7 +30,8 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const hit = await cache.match(request.mode === 'navigate' ? './' : request, { ignoreSearch: true });
-    return hit || fetch(request);
+    const cached = () => cache.match(request.mode === 'navigate' ? './' : request, { ignoreSearch: true });
+    if (VERSION === 'dev') return fetch(request).catch(async () => await cached() || Response.error());
+    return await cached() || fetch(request);
   })());
 });

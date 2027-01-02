@@ -135,6 +135,13 @@ h2 { margin: 0 0 8px; font-size: 21px; line-height: 1.2; font-weight: 750 }
 
 footer { max-width: 1040px; margin: 0 auto; padding: 52px 16px 28px; color: var(--on-oak); font-weight: 550 }
 footer p { margin: 12px 0 0 }
+footer button { margin-top: 16px }
+footer button, #update button { border-color: currentColor }
+/* Liegt über dem Titel, damit beim Spielen nichts verrutscht */
+#update:not(:empty) {
+  position: fixed; inset: 0 0 auto; z-index: 2; display: flex; align-items: center; justify-content: center; gap: 16px;
+  padding: 8px 16px; background: var(--pen); color: var(--paper); font-weight: 600;
+}
 .scroll { overflow-x: auto }
 #records { border-collapse: collapse; width: 100%; max-width: 560px; font-variant-numeric: tabular-nums }
 #records th, #records td { padding: 9px 8px; text-align: right; border-bottom: 1.5px solid color-mix(in srgb, var(--on-oak), transparent 65%) }

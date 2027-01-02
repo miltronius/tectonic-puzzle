@@ -6,7 +6,7 @@ Web-App, die Tectonic-Rätsel (auch Suguru genannt) erzeugt und gleich im Browse
 
 **Spielen:** <https://miltronius.github.io/tectonic-puzzle/>
 
-Die App lässt sich installieren und läuft danach auch ohne Netz: auf Android in Chrome über «App installieren», auf dem iPhone in Safari über «Teilen» und «Zum Home-Bildschirm».
+Die App lässt sich installieren und läuft danach auch ohne Netz: auf Android und am Computer in Chrome über «App installieren» unten auf der Seite, auf dem iPhone in Safari über «Teilen» und «Zum Home-Bildschirm».
 
 ## Lokal starten
 
@@ -38,7 +38,7 @@ Alternativ `npm start` und dann <http://localhost:8080>.
 Jeder Push auf `main` testet die App und stellt sie auf GitHub Pages (`.github/workflows/pages.yml`).
 Einmalig nötig: Settings → Pages → Source: «GitHub Actions».
 
-Der Service Worker (`sw.js`) legt alle Dateien für den Offline-Betrieb ab. Neue Dateien gehören in seine Liste `FILES` und in `build.sh`. Besucher sehen eine neue Version beim übernächsten Laden der Seite, weil sie im Hintergrund geholt wird.
+Der Service Worker (`sw.js`) legt alle Dateien für den Offline-Betrieb ab. Neue Dateien gehören in seine Liste `FILES` und in `build.sh`. Eine neue Version wird im Hintergrund geholt, danach bietet die App «Neu laden» an. Wer die Dateien anders als mit `build.sh` veröffentlicht (Version `dev`), bekommt sie immer zuerst aus dem Netz.
 
 ## Mitarbeiten und Releases
 
