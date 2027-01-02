@@ -18,7 +18,7 @@ Alternativ `npm start` und dann <http://localhost:8080>.
 - Stufen leicht, mittel, schwer in den Formaten 4×5, 5×7, 6×8 und 8×10
 - Tagesrätsel: pro Tag und Stufe eines, für alle gleich (leicht 4×5, mittel 5×7, schwer 6×8). Die Serie zählt Tage, an denen mindestens eines gelöst wurde
 - Jedes Rätsel hat genau eine Lösung und ist ohne Raten lösbar
-- Notizen, Zurück/Vor, Fehler markieren, Prüfen, Auflösung
+- Notizen, Zurück/Vor, Fehler markieren, Prüfen, Pause mit verdecktem Spielfeld, Auflösung
 - Tipps in drei Schritten: zuerst der Bereich, dann das Feld mit der Überlegung, dann die Zahl. Der erste Schritt zählt nicht als Hilfe
 - Spielstand und Bestzeiten bleiben im Browser gespeichert
 - Rekordzeiten je Stufe und Format, gezählt wird nur ohne Hilfe

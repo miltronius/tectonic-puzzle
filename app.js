@@ -4,7 +4,7 @@
   const SIZES = [[4, 5], [5, 7], [6, 8], [8, 10]];
   const KEY = 'tectonic-v1';
 
-  // Alles, was gespeichert wird. game: { puzzle, values, notes, seconds, done, helped }
+  // Alles, was gespeichert wird. game: { puzzle, values, notes, seconds, done, helped, paused }
   let state = { level: 'leicht', size: '4x5', live: true, game: null, previous: null, stats: {},
     // solved: { Tag: [Stufen] }, games: angefangene und gelöste Tagesrätsel von heute und gestern
     daily: { solved: {}, games: {} } };
@@ -86,6 +86,9 @@
 
   const cells = () => [...$('board').querySelectorAll('.cell, [role=gridcell]')];
 
+  // Gelöst oder in der Pause: keine Eingaben, Tipps und Auflösung
+  const locked = () => state.game.done || state.game.paused;
+
   function draw() {
     const g = state.game;
     if (!g) return;
@@ -94,7 +97,14 @@
     const because = new Set(!hint ? [] : hint.stage === 1 ? hint.area : [...(hint.zone || []), ...hint.steps.flatMap(s => s.cells)]);
     const target = hint?.stage > 1 ? hint.cell : -1;
 
+    $('board').inert = !!g.paused;
     cells().forEach((cell, i) => {
+      if (g.paused) { // Zahlen gar nicht erst zeichnen, nicht nur verdecken
+        cell.className = 'cell';
+        cell.setAttribute('aria-label', 'verdeckt');
+        cell.replaceChildren();
+        return;
+      }
       const v = g.values[i], bad = clash.has(i) || wrong.has(i);
       const is = (name, on) => on ? ' ' + name : '';
       cell.className = 'cell' + is('given', fixed[i]) + is('wrong', bad) + is('on', i === selected && !g.done)
@@ -115,17 +125,20 @@
     $('board').classList.toggle('won', g.done);
     $('what').textContent = `${g.puzzle.level}, ${sizeName(g.puzzle)}`;
     drawTime();
-    const locked = g.done || fixed[selected], max = board.zones[zone].length;
+    const off = locked(), noEntry = off || fixed[selected], max = board.zones[zone].length;
     [...$('pad').children].forEach((b, k) => {
-      b.disabled = locked || k + 1 > max;
+      b.disabled = noEntry || k + 1 > max;
       b.classList.toggle('noting', noting);
     });
     $('notes').setAttribute('aria-pressed', noting);
-    $('notes').disabled = $('check').disabled = $('hint').disabled = g.done;
-    $('erase').disabled = locked || !(value || g.notes[selected]);
-    $('undo').disabled = g.done || !past.length;
-    $('redo').disabled = g.done || !future.length;
+    $('notes').disabled = $('check').disabled = $('hint').disabled = off;
+    $('reveal').disabled = $('restart').disabled = !!g.paused;
+    $('erase').disabled = noEntry || !(value || g.notes[selected]);
+    $('undo').disabled = off || !past.length;
+    $('redo').disabled = off || !future.length;
     $('previous').hidden = !state.previous;
+    $('cover').hidden = !g.paused;
+    $('pause').style.visibility = locked() ? 'hidden' : '';
     drawMessage();
     drawStats();
     drawDaily();
@@ -227,6 +240,8 @@
         el('p', { className: 'big', textContent: `Gelöst in ${clock(g.seconds)}` }), recordNote(g),
         el('p', { textContent: g.replay ? 'Dieses Rätsel war schon gezählt.' : g.helped ? 'Mit Hilfe gelöst, zählt nicht für die Bestzeit.' : 'Ganz ohne Hilfe.' }),
         g.replay ? '' : el('button', { type: 'button', ariaLive: 'polite', textContent: 'Zeit teilen', onclick: e => share(e.currentTarget, true) }));
+    } else if (g.paused) {
+      box.replaceChildren(el('p', { textContent: 'Die Uhr steht.' }));
     } else if (hint?.stage === 1) {
       box.replaceChildren(el('p', { textContent: 'Im markierten Bereich geht es weiter.' }), more());
     } else if (hint) {
@@ -277,7 +292,7 @@
 
   function write(v, asNote = noting) {
     const g = state.game, i = selected;
-    if (g.done || fixed[i] || v > board.zones[board.zoneOf[i]].length) return;
+    if (locked() || fixed[i] || v > board.zones[board.zoneOf[i]].length) return;
     change(() => {
       if (asNote) {
         g.values[i] = 0;
@@ -293,12 +308,12 @@
 
   function erase() {
     const g = state.game;
-    if (g.done || fixed[selected] || !(g.values[selected] || g.notes[selected])) return;
+    if (locked() || fixed[selected] || !(g.values[selected] || g.notes[selected])) return;
     change(() => { g.values[selected] = 0; g.notes[selected] = 0; });
   }
 
   function travel(from, to) {
-    if (state.game.done || !from.length) return;
+    if (locked() || !from.length) return;
     to.push(snapshot());
     Object.assign(state.game, from.pop());
     hint = null; message = null;
@@ -321,7 +336,7 @@
   // Jeder Druck verrät mehr: 1 der Bereich, 2 das Feld und die Überlegung, 3 die Zahl.
   function giveHint() {
     const g = state.game;
-    if (g.done) return;
+    if (locked()) return;
     if (mistakes().length) return check();
     if (hint) hint.stage = Math.min(3, hint.stage + 1);
     else {
@@ -336,6 +351,16 @@
     }
     save();
     draw();
+  }
+
+  function pause(on) {
+    const g = state.game;
+    if (!g || g.done || !!g.paused === on) return;
+    g.paused = on;
+    if (on) hideSolution();
+    save();
+    draw();
+    if (on) $('cover').focus({ preventScroll: true }); else focusCell();
   }
 
   // ---------- Teilen ----------
@@ -383,9 +408,8 @@
     fixed = p.givens.map(Boolean);
     past = []; future = []; wrong = new Set(); hint = null; message = null;
     selected = Math.max(0, game.values.indexOf(0));
-    $('solution').hidden = $('link').hidden = true;
-    $('reveal').setAttribute('aria-expanded', false);
-    $('reveal').textContent = 'Auflösung zeigen';
+    $('link').hidden = true;
+    hideSolution();
     if (!T.dailyDay(p.id)) state.level = p.level;
     if (!T.dailyDay(p.id) && SIZES.some(([c, r]) => c === p.cols && r === p.rows)) state.size = `${p.cols}x${p.rows}`;
     syncRadios();
@@ -394,6 +418,12 @@
     if (location.hash.slice(1) !== p.id) try { history.replaceState(null, '', '#' + p.id); } catch { /* eingebettet */ }
     save();
     draw();
+  }
+
+  function hideSolution() {
+    $('solution').hidden = true;
+    $('reveal').setAttribute('aria-expanded', false);
+    $('reveal').textContent = 'Auflösung zeigen';
   }
 
   function syncRadios() {
@@ -464,6 +494,8 @@
   $('check').onclick = check;
   $('hint').onclick = giveHint;
   $('live').onchange = e => { state.live = e.target.checked; save(); draw(); };
+  $('pause').onclick = () => pause(true);
+  $('cover').onclick = () => pause(false);
   $('share').onclick = e => { if (state.game) share(e.currentTarget, false); };
   $('restart').onclick = () => {
     const g = state.game;
@@ -499,6 +531,8 @@
       e.preventDefault();
       return;
     }
+    if (key === 'p') { pause(!state.game.paused); e.preventDefault(); return; }
+    if (state.game.paused) return;
     const x = selected % board.cols, y = Math.floor(selected / board.cols);
     const to = { arrowleft: [x - 1, y], arrowright: [x + 1, y], arrowup: [x, y - 1], arrowdown: [x, y + 1] }[key];
     if (to) {
@@ -515,7 +549,7 @@
   setInterval(() => {
     const g = state.game;
     if (g && shownDay !== today()) drawDaily(); // nach Mitternacht
-    if (!g || g.done || document.hidden) return;
+    if (!g || locked() || document.hidden) return;
     g.seconds++;
     drawTime();
     if (g.seconds % 5 === 0) save();

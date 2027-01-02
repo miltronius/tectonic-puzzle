@@ -31,8 +31,9 @@
 
   <section class="play" aria-label="Rätsel">
     <div class="side-board">
-      <p class="caption"><span id="what">Rätsel wird erstellt …</span><span id="record"></span><span id="time"></span></p>
+      <p class="caption"><span id="what">Rätsel wird erstellt …</span><span id="record"></span><span class="clock"><span id="time"></span><button id="pause" aria-label="Pause"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z"/></svg></button></span></p>
       <div id="board" role="grid" aria-label="Spielfeld"></div>
+      <button id="cover" hidden><b>Pause</b>Weiterspielen</button>
     </div>
     <div class="side-tools">
       <div id="message" role="status"></div>
@@ -56,7 +57,7 @@
       <h2>So geht’s</h2>
       <p>Fülle jede dick umrandete Zone mit den Zahlen von 1 bis zur Anzahl ihrer Felder. Eine Zone mit fünf Feldern enthält also 1, 2, 3, 4 und 5, ein einzelnes Feld immer die 1.</p>
       <p>Gleiche Zahlen dürfen sich nie berühren, weder waagrecht noch senkrecht noch diagonal. In einer Zeile oder Spalte darf eine Zahl mehrmals stehen.</p>
-      <p class="keys">Tastatur: Pfeiltasten bewegen, 1 bis 5 schreibt, N schaltet Notizen um, H gibt einen Tipp, Strg+Z nimmt zurück.</p>
+      <p class="keys">Tastatur: Pfeiltasten bewegen, 1 bis 5 schreibt, N schaltet Notizen um, H gibt einen Tipp, P macht Pause, Strg+Z nimmt zurück.</p>
     </div>
     <div>
       <h2>Auflösung</h2>
