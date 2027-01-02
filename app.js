@@ -571,9 +571,48 @@
     else create(linked ? id : T.makeId(state.level, ...state.size.split('x')));
   }
   // Offline-Betrieb. Lokal (http) bewusst aus, damit Änderungen sofort sichtbar sind.
-  if (location.protocol === 'https:') try {
-    navigator.serviceWorker?.register('sw.js').catch(() => { /* läuft auch ohne */ });
-  } catch { /* eingebettet nicht erlaubt */ }
+  async function offline() {
+    const worker = navigator.serviceWorker;
+    let active = !!worker.controller; // der erste Wechsel beim allerersten Besuch ist kein Update
+    worker.addEventListener('controllerchange', () => {
+      if (active) offerUpdate();
+      active = true;
+    });
+    const registration = await worker.register('sw.js');
+    // Eine installierte App bleibt oft tagelang offen, darum bei jeder Rückkehr nachsehen
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) registration.update().catch(() => { /* kein Netz */ });
+    });
+  }
+
+  function offerUpdate() {
+    if ($('update').hasChildNodes()) return;
+    $('update').append('Neue Version bereit ', el('button', { type: 'button', textContent: 'Neu laden', onclick: () => {
+      save();
+      location.reload();
+    } }));
+  }
+
+  if (location.protocol === 'https:') offline().catch(() => { /* läuft auch ohne, z. B. eingebettet */ });
+
+  // ---------- Installieren ----------
+
+  const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const apple = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  let installPrompt = null;
+  $('install-ios').hidden = installed || !apple;
+  addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); // statt der Browser-Leiste der Knopf in der Fusszeile
+    installPrompt = e;
+    $('install').hidden = false;
+  });
+  addEventListener('appinstalled', () => { $('install').hidden = true; });
+  $('install').onclick = () => {
+    $('install').hidden = true; // der Dialog lässt sich nur einmal öffnen
+    installPrompt.prompt();
+  };
+  // Als App: den Browser bitten, Spielstand und Rekorde nicht aufzuräumen
+  if (installed) navigator.storage?.persist?.().catch(() => { /* nur eine Bitte */ });
 
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => state);
