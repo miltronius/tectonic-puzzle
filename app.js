@@ -225,7 +225,8 @@
       box.replaceChildren(
         T.dailyDay(g.puzzle.id) === g.day && isRecent(g.puzzle.id) ? el('p', { textContent: `Tagesrätsel ${g.puzzle.level}: ${days(currentStreak())}` }) : '',
         el('p', { className: 'big', textContent: `Gelöst in ${clock(g.seconds)}` }), recordNote(g),
-        el('p', { textContent: g.replay ? 'Dieses Rätsel war schon gezählt.' : g.helped ? 'Mit Hilfe gelöst, zählt nicht für die Bestzeit.' : 'Ganz ohne Hilfe.' }));
+        el('p', { textContent: g.replay ? 'Dieses Rätsel war schon gezählt.' : g.helped ? 'Mit Hilfe gelöst, zählt nicht für die Bestzeit.' : 'Ganz ohne Hilfe.' }),
+        g.replay ? '' : el('button', { type: 'button', ariaLive: 'polite', textContent: 'Zeit teilen', onclick: e => share(e.currentTarget, true) }));
     } else if (hint?.stage === 1) {
       box.replaceChildren(el('p', { textContent: 'Im markierten Bereich geht es weiter.' }), more());
     } else if (hint) {
@@ -337,6 +338,38 @@
     draw();
   }
 
+  // ---------- Teilen ----------
+
+  // Nur die Kennung steht im Link, nie ein Eintrag oder die Lösung
+  const shareUrl = p => new URL('.', location.href).href + '#' + p.id;
+
+  function shareText(g, withTime) {
+    const p = g.puzzle, day = T.dailyDay(p.id);
+    const what = (day ? `Tectonic-Tagesrätsel vom ${+day.slice(6)}.${+day.slice(4, 6)}.${day.slice(0, 4)}` : 'Tectonic') + ` (${p.level}, ${sizeName(p)})`;
+    return withTime ? `${what} in ${clock(g.seconds)} gelöst, ${g.helped ? 'mit' : 'ohne'} Hilfe. Bist du schneller?` : `${what}: Löst du es?`;
+  }
+
+  // Am Handy das Teilen-Menü, sonst Kopieren. Die Rückmeldung steht kurz im Knopf selbst.
+  async function share(button, withTime) {
+    const g = state.game, url = shareUrl(g.puzzle), text = shareText(g, withTime);
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) try {
+      await navigator.share({ text, url });
+      return;
+    } catch (e) {
+      if (e.name === 'AbortError') return; // abgebrochen
+    }
+    try {
+      await navigator.clipboard.writeText(withTime ? `${text}\n${url}` : url);
+      const label = button.dataset.label ||= button.textContent;
+      button.textContent = withTime ? 'Zeit und Link kopiert' : 'Link kopiert';
+      clearTimeout(button.timer);
+      button.timer = setTimeout(() => { button.textContent = label; }, 2500);
+    } catch {
+      $('link').querySelector('b').textContent = url;
+      $('link').hidden = false;
+    }
+  }
+
   const focusCell = () => cells()[selected]?.focus({ preventScroll: true });
   function select(i) { selected = i; draw(); }
 
@@ -350,7 +383,7 @@
     fixed = p.givens.map(Boolean);
     past = []; future = []; wrong = new Set(); hint = null; message = null;
     selected = Math.max(0, game.values.indexOf(0));
-    $('solution').hidden = true;
+    $('solution').hidden = $('link').hidden = true;
     $('reveal').setAttribute('aria-expanded', false);
     $('reveal').textContent = 'Auflösung zeigen';
     if (!T.dailyDay(p.id)) state.level = p.level;
@@ -431,6 +464,7 @@
   $('check').onclick = check;
   $('hint').onclick = giveHint;
   $('live').onchange = e => { state.live = e.target.checked; save(); draw(); };
+  $('share').onclick = e => { if (state.game) share(e.currentTarget, false); };
   $('restart').onclick = () => {
     const g = state.game;
     if (!g) return;
