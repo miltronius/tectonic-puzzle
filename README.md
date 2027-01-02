@@ -20,6 +20,7 @@ Alternativ `npm start` und dann <http://localhost:8080>.
 - Notizen, Zurück/Vor, Fehler markieren, Prüfen, Auflösung
 - Tipps in drei Schritten: zuerst der Bereich, dann das Feld mit der Überlegung, dann die Zahl. Der erste Schritt zählt nicht als Hilfe
 - Spielstand und Bestzeiten bleiben im Browser gespeichert
+- Rekordzeiten je Stufe und Format, gezählt wird nur ohne Hilfe
 - Die Adresse enthält die Rätselkennung, z. B. `#mittel-5x7-abc`: gleiche Kennung, gleiches Rätsel
 
 ## Stufen

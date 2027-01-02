@@ -60,7 +60,8 @@ button:disabled { opacity: .35; cursor: default }
 .play { display: grid; gap: 14px; padding-block: 4px 32px }
 .side-board { display: grid; justify-items: center; align-content: start }
 .caption { display: flex; justify-content: space-between; width: var(--w); margin: 0 0 6px; color: var(--soft) }
-#time { font-variant-numeric: tabular-nums }
+#time, #record { font-variant-numeric: tabular-nums }
+.new-record { display: inline-block; padding: 2px 10px; background: var(--pen); color: var(--paper); font-weight: 750 }
 .side-board { --w: max(min(100%, var(--cols, 4) * 44px), min(100%, var(--cols, 4) * 84px, (100dvh - var(--rest)) * var(--cols, 4) / var(--rows, 5))); --rest: 420px }
 
 #board, .mini {
@@ -120,7 +121,14 @@ h2 { margin: 0 0 8px; font-size: 21px; line-height: 1.2; font-weight: 750 }
 .mini .zone { stroke-width: 2 }
 
 footer { max-width: 1040px; margin: 0 auto; padding: 52px 16px 28px; color: var(--on-oak); font-weight: 550 }
-footer p { margin: 0 }
+footer p { margin: 12px 0 0 }
+.scroll { overflow-x: auto }
+#records { border-collapse: collapse; width: 100%; max-width: 560px; font-variant-numeric: tabular-nums }
+#records th, #records td { padding: 9px 8px; text-align: right; border-bottom: 1.5px solid color-mix(in srgb, var(--on-oak), transparent 65%) }
+#records th:first-child { padding-left: 0; text-align: left }
+#records th { font-weight: 550 }
+#records td { font-size: 19px; font-weight: 700 }
+#records .now { background: color-mix(in srgb, var(--on-oak), transparent 86%) }
 
 @media (max-width: 719px) {
   header { gap: 10px; padding-block: 14px 10px }

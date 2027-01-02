@@ -26,7 +26,7 @@
 
   <section class="play" aria-label="Rätsel">
     <div class="side-board">
-      <p class="caption"><span id="what">Rätsel wird erstellt …</span><span id="time"></span></p>
+      <p class="caption"><span id="what">Rätsel wird erstellt …</span><span id="record"></span><span id="time"></span></p>
       <div id="board" role="grid" aria-label="Spielfeld"></div>
     </div>
     <div class="side-tools">
@@ -60,7 +60,11 @@
   </section>
   <svg class="tear" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H1200V22L1162 17 1129 25 1087 19 1046 29 1011 24 968 33 921 26 880 31 838 22 797 27 741 18 702 26 655 21 617 31 566 27 528 36 481 28 437 33 398 23 352 29 309 20 262 27 223 18 171 24 128 15 84 22 41 13 0 19Z"/></svg>
 </main>
-<footer><p id="stats"></p></footer>
+<footer>
+  <h2>Rekordzeiten</h2>
+  <div class="scroll"><table id="records"></table></div>
+  <p id="stats"></p>
+</footer>
 <script src="engine.js"></script>
 <script src="app.js"></script>
 </body>
