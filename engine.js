@@ -295,6 +295,34 @@
     return cols >= 4 && cols <= 10 && rows >= 4 && rows <= 12 ? { level: m[1], cols, rows } : null;
   }
 
+  // ---------- Tagesrätsel ----------
+
+  // Gleicher Tag und gleiche Stufe ergeben überall dasselbe Rätsel, weil der Tag in der Kennung steht.
+  const DAILY = { leicht: '4x5', mittel: '5x7', schwer: '6x8' };
+
+  // Kalendertag in Ortszeit, z. B. 20270102; shift verschiebt um ganze Tage
+  function dayKey(date, shift = 0) {
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate() + shift);
+    return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  }
+  const dayBefore = day => dayKey(new Date(+day.slice(0, 4), +day.slice(4, 6) - 1, +day.slice(6)), -1);
+
+  const dailyId = (level, day) => `${level}-${DAILY[level]}-${day}`;
+
+  // Tag eines Tagesrätsels, null bei allen anderen Kennungen
+  function dailyDay(id) {
+    const [level, size, day] = id.split('-');
+    return DAILY[level] === size && /^\d{8}$/.test(day) ? day : null;
+  }
+
+  // Tage in Folge bis heute. Ist heute noch nichts gelöst, zählt die Serie bis gestern weiter.
+  function streak(solvedDays, today) {
+    const solved = new Set(solvedDays);
+    let day = solved.has(today) ? today : dayBefore(today), n = 0;
+    for (; solved.has(day); day = dayBefore(day)) n++;
+    return n;
+  }
+
   // ---------- Prüfen und Tipps ----------
 
   function conflicts(board, values) {
@@ -394,6 +422,7 @@
   }
 
   globalThis.Tectonic = {
-    LEVELS, makeBoard, grade, search, generate, generateAsync, makeId, parseId, conflicts, hint, hintArea, zoneColors,
+    LEVELS, makeBoard, grade, search, generate, generateAsync, makeId, parseId,
+    dayKey, dayBefore, dailyId, dailyDay, streak, conflicts, hint, hintArea, zoneColors,
   };
 }

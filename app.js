@@ -5,10 +5,12 @@
   const KEY = 'tectonic-v1';
 
   // Alles, was gespeichert wird. game: { puzzle, values, notes, seconds, done, helped }
-  let state = { level: 'leicht', size: '4x5', live: true, game: null, previous: null, stats: {} };
+  let state = { level: 'leicht', size: '4x5', live: true, game: null, previous: null, stats: {},
+    // solved: { Tag: [Stufen] }, games: angefangene und gelöste Tagesrätsel von heute und gestern
+    daily: { solved: {}, games: {} } };
   let board, colors, fixed;             // abgeleitet aus dem Rätsel
   let selected = 0, noting = false, past = [], future = [];
-  let wrong = new Set(), hint = null, run = 0, message = null;
+  let wrong = new Set(), hint = null, run = 0, message = null, shownDay = null;
 
   // ---------- Speichern ----------
 
@@ -126,9 +128,37 @@
     $('previous').hidden = !state.previous;
     drawMessage();
     drawStats();
+    drawDaily();
   }
 
   const drawTime = () => { $('time').textContent = clock(state.game.seconds); };
+
+  // ---------- Tagesrätsel ----------
+
+  const today = () => T.dayKey(new Date());
+  const days = n => n === 1 ? '1 Tag in Folge' : `${n} Tage in Folge`;
+  const currentStreak = () => T.streak(Object.keys(state.daily.solved), today());
+  // Bis zum Ende des Folgetags bleibt ein Tagesrätsel gespeichert, damit man über Mitternacht fertig spielen kann
+  const isRecent = id => { const day = T.dailyDay(id); return day === today() || day === T.dayBefore(today()); };
+
+  function drawDaily() {
+    const day = shownDay = today(), n = currentStreak(), solved = state.daily.solved[day] || [];
+    $('streak').textContent = n ? days(n) : 'Jeden Tag neu';
+    [...$('days').children].forEach((b, k) => {
+      const level = T.LEVELS[k], done = solved.includes(level);
+      b.classList.toggle('solved', done);
+      b.setAttribute('aria-label', `Tagesrätsel ${level}${done ? ', gelöst' : ''}`);
+      b.setAttribute('aria-pressed', state.game?.puzzle.id === T.dailyId(level, day));
+    });
+  }
+
+  // Zählt für den Tag, an dem das Rätsel begonnen wurde. Alte Tage lassen sich nicht nachholen.
+  function countDaily(g) {
+    const { id, level } = g.puzzle, day = T.dailyDay(id);
+    if (!day || g.day !== day || !isRecent(id)) return;
+    const solved = state.daily.solved[day] ||= [];
+    if (!solved.includes(level)) solved.push(level);
+  }
 
   const statKey = p => `${p.level}-${p.cols}x${p.rows}`;
   const best = key => state.stats[key]?.best ?? null;
@@ -193,6 +223,7 @@
     const box = $('message'), g = state.game;
     if (g.done) {
       box.replaceChildren(
+        T.dailyDay(g.puzzle.id) === g.day && isRecent(g.puzzle.id) ? el('p', { textContent: `Tagesrätsel ${g.puzzle.level}: ${days(currentStreak())}` }) : '',
         el('p', { className: 'big', textContent: `Gelöst in ${clock(g.seconds)}` }), recordNote(g),
         el('p', { textContent: g.replay ? 'Dieses Rätsel war schon gezählt.' : g.helped ? 'Mit Hilfe gelöst, zählt nicht für die Bestzeit.' : 'Ganz ohne Hilfe.' }));
     } else if (hint?.stage === 1) {
@@ -228,7 +259,7 @@
     wrong = new Set([...wrong].filter(i => g.values[i] && g.values[i] !== g.puzzle.solution[i]));
     if (!g.done && g.values.every((v, i) => v === g.puzzle.solution[i])) {
       g.done = true;
-      if (!g.replay) countSolved(g);
+      if (!g.replay) { countSolved(g); countDaily(g); }
     } else if (g.values.every(Boolean) && !g.done) message = 'Alle Felder sind voll, aber etwas stimmt noch nicht.';
     save();
     draw();
@@ -322,8 +353,8 @@
     $('solution').hidden = true;
     $('reveal').setAttribute('aria-expanded', false);
     $('reveal').textContent = 'Auflösung zeigen';
-    state.level = p.level;
-    if (SIZES.some(([c, r]) => c === p.cols && r === p.rows)) state.size = `${p.cols}x${p.rows}`;
+    if (!T.dailyDay(p.id)) state.level = p.level;
+    if (!T.dailyDay(p.id) && SIZES.some(([c, r]) => c === p.cols && r === p.rows)) state.size = `${p.cols}x${p.rows}`;
     syncRadios();
     buildBoard();
     buildSolution();
@@ -338,20 +369,36 @@
   }
 
   const fresh = puzzle => ({
-    puzzle, values: [...puzzle.givens], notes: puzzle.givens.map(() => 0), seconds: 0, done: false, helped: false,
+    puzzle, values: [...puzzle.givens], notes: puzzle.givens.map(() => 0), seconds: 0, done: false, helped: false, day: today(),
   });
 
+  // Legt das offene Rätsel weg, ohne dass Angefangenes verloren geht
+  function putAway() {
+    const old = state.game, { games } = state.daily;
+    for (const id of Object.keys(games)) if (!isRecent(id)) delete games[id];
+    if (!old) return;
+    const started = old.values.some((v, i) => v !== old.puzzle.givens[i] || old.notes[i]);
+    if (isRecent(old.puzzle.id)) games[old.puzzle.id] = old; // auch unberührt, damit die Uhr nicht neu beginnt
+    else if (started && !old.done) state.previous = old;
+  }
+
+  const busy = on => { $('create').disabled = on; $('board').classList.toggle('busy', on); };
+
   async function create(id) {
-    const mine = ++run;
-    $('create').disabled = true;
-    $('board').classList.add('busy');
+    const mine = ++run, { games } = state.daily;
+    if (games[id] && isRecent(id)) {
+      const game = games[id];
+      busy(false);
+      putAway();
+      delete games[id];
+      open(game);
+      return;
+    }
+    busy(true);
     const puzzle = await T.generateAsync(id, () => mine !== run);
     if (!puzzle || mine !== run) return;
-    $('create').disabled = false;
-    $('board').classList.remove('busy');
-    const old = state.game;
-    const started = old && !old.done && old.values.some((v, i) => v !== old.puzzle.givens[i] || old.notes[i]);
-    state.previous = started ? old : null;
+    busy(false);
+    putAway();
     open(fresh(puzzle));
   }
 
@@ -361,6 +408,10 @@
     el('label', {}, el('input', { type: 'radio', name, value, id: `${name}-${value}` }), el('span', { textContent: label }))));
   radios('levels', 'level', T.LEVELS.map(l => [l, l]));
   radios('sizes', 'size', SIZES.map(([c, r]) => [`${c}x${r}`, `${c}×${r}`]));
+  for (const level of T.LEVELS) $('days').append(el('button', { type: 'button', textContent: level, onclick: () => {
+    const id = T.dailyId(level, today());
+    if (state.game?.puzzle.id !== id) create(id);
+  } }));
   for (let v = 1; v <= 5; v++) $('pad').append(el('button', { type: 'button', textContent: v, onclick: () => write(v) }));
 
   $('new').addEventListener('change', e => { state[e.target.name] = e.target.value; save(); });
@@ -389,7 +440,10 @@
   };
   $('previous').onclick = () => {
     const game = state.previous;
+    run++; // ein noch laufendes Erzeugen verwerfen
+    busy(false);
     state.previous = null;
+    putAway();
     open(game);
   };
   $('reveal').onclick = () => {
@@ -426,6 +480,7 @@
 
   setInterval(() => {
     const g = state.game;
+    if (g && shownDay !== today()) drawDaily(); // nach Mitternacht
     if (!g || g.done || document.hidden) return;
     g.seconds++;
     drawTime();
