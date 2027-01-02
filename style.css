@@ -57,12 +57,22 @@ button:disabled { opacity: .35; cursor: default }
 @media (hover: hover) { button:not(:disabled):hover { text-decoration: underline; text-underline-offset: 4px } }
 :focus-visible, fieldset input:focus-visible + span { outline: 3px solid var(--pen); outline-offset: 2px }
 
+#daily { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; padding-block: 0 12px }
+#daily p { display: grid; margin: 0; line-height: 1.3 }
+#daily p span { font-size: 14px; color: var(--soft) }
+#days { display: flex; flex: none }
+#days button { padding: 0 12px; margin-left: -1.5px; font-weight: 550 }
+#days [aria-pressed=true] { background: var(--ink); color: var(--paper) }
+/* Gelöste Tage sind durchgestrichen wie erledigte Hinweise im Kreuzworträtsel */
+#days .solved { text-decoration: line-through 2.5px var(--pen) }
+#days .solved[aria-pressed=true] { text-decoration-color: currentColor }
+
 .play { display: grid; gap: 14px; padding-block: 4px 32px }
 .side-board { display: grid; justify-items: center; align-content: start }
 .caption { display: flex; justify-content: space-between; width: var(--w); margin: 0 0 6px; color: var(--soft) }
 #time, #record { font-variant-numeric: tabular-nums }
 .new-record { display: inline-block; padding: 2px 10px; background: var(--pen); color: var(--paper); font-weight: 750 }
-.side-board { --w: max(min(100%, var(--cols, 4) * 44px), min(100%, var(--cols, 4) * 84px, (100dvh - var(--rest)) * var(--cols, 4) / var(--rows, 5))); --rest: 420px }
+.side-board { --w: max(min(100%, var(--cols, 4) * 44px), min(100%, var(--cols, 4) * 84px, (100dvh - var(--rest)) * var(--cols, 4) / var(--rows, 5))); --rest: 475px }
 
 #board, .mini {
   position: relative; display: grid; width: var(--w); aspect-ratio: var(--cols) / var(--rows);
@@ -134,15 +144,16 @@ footer p { margin: 12px 0 0 }
   header { gap: 10px; padding-block: 14px 10px }
   #new { justify-content: flex-start; gap: 8px 10px }
   legend { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
-  fieldset span { padding: 0 8px }
+  fieldset span, #days button { padding: 0 8px }
   .primary { padding: 0 10px; white-space: nowrap }
   .keys { display: none }
 }
 @media (max-width: 959px) { #new { flex-basis: 100%; justify-content: flex-start } }
 @media (min-width: 720px) {
   .play { grid-template-columns: minmax(0, 1fr) 300px; gap: 40px }
-  .side-board { --rest: 190px }
+  .side-board { --rest: 245px }
   .side-tools { padding-top: 30px }
+  #daily { justify-content: flex-start; gap: 24px }
   .below { grid-template-columns: minmax(0, 1fr) 300px }
 }
 @media (prefers-reduced-motion: no-preference) {

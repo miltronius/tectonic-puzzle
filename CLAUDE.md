@@ -10,7 +10,8 @@ commits and the changelog are in English. File overview: [README.md](README.md).
 - New files the page loads go into `FILES` in `sw.js` and into `build.sh`,
   otherwise they are missing offline.
 - Changes to the generator in `engine.js` change the puzzles behind existing
-  links (`#mittel-5x7-abc`).
+  links (`#mittel-5x7-abc`) and today's daily puzzles. A test with stored
+  puzzles fails when that happens.
 
 ## Issues, branches and pull requests
 
